@@ -87,7 +87,7 @@ func (m *MCPManager) Initialize(ctx context.Context, serverConfigs map[string]co
 
 			// Set up subprocess Command with cancellation context
 			cmd := exec.CommandContext(ctx, sCfg.Command, sCfg.Args...)
-			
+
 			// Inherit the host OS environment, and inject custom server environment variables
 			cmd.Env = os.Environ()
 			for k, v := range sCfg.Env {

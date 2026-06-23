@@ -376,7 +376,6 @@ func (e *ChatEngine) SendMessage(ctx context.Context, input string) error {
 	return nil
 }
 
-
 // SetModel dynamically switches the active Ollama model.
 func (e *ChatEngine) SetModel(modelName string) {
 	e.modelName = modelName
@@ -443,4 +442,3 @@ func (e *ChatEngine) ListModels(ctx context.Context) ([]string, error) {
 	}
 	return names, nil
 }
-
