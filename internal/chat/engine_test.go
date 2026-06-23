@@ -23,8 +23,8 @@ func TestGetSystemPrompt(t *testing.T) {
 		t.Errorf("expected prompt to contain file path instructions, got:\n%s", prompt)
 	}
 
-	if !strings.Contains(prompt, "Heute ist") {
-		t.Errorf("expected prompt to contain 'Heute ist', got:\n%s", prompt)
+	if !strings.Contains(prompt, "Today is") {
+		t.Errorf("expected prompt to contain 'Today is', got:\n%s", prompt)
 	}
 }
 

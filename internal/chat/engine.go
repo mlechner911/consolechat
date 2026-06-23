@@ -71,56 +71,14 @@ func (e *ChatEngine) GetSystemPrompt() string {
 	sb.WriteString(fmt.Sprintf("Workspace directory: %s\n", cwd))
 	sb.WriteString(fmt.Sprintf("When accessing files or listing directories, always construct standard absolute paths starting with %s/ using forward slashes. Do not use commas to join paths.\n", cwd))
 
-	// Inject current date and time in German matching "Heute ist" format
+	// Inject current date and time in English format
 	currentTime := time.Now()
-	var deWeekday string
-	switch currentTime.Weekday() {
-	case time.Sunday:
-		deWeekday = "Sonntag"
-	case time.Monday:
-		deWeekday = "Montag"
-	case time.Tuesday:
-		deWeekday = "Dienstag"
-	case time.Wednesday:
-		deWeekday = "Mittwoch"
-	case time.Thursday:
-		deWeekday = "Donnerstag"
-	case time.Friday:
-		deWeekday = "Freitag"
-	case time.Saturday:
-		deWeekday = "Samstag"
-	}
-
-	var deMonth string
-	switch currentTime.Month() {
-	case time.January:
-		deMonth = "Januar"
-	case time.February:
-		deMonth = "Februar"
-	case time.March:
-		deMonth = "März"
-	case time.April:
-		deMonth = "April"
-	case time.May:
-		deMonth = "Mai"
-	case time.June:
-		deMonth = "Juni"
-	case time.July:
-		deMonth = "Juli"
-	case time.August:
-		deMonth = "August"
-	case time.September:
-		deMonth = "September"
-	case time.October:
-		deMonth = "Oktober"
-	case time.November:
-		deMonth = "November"
-	case time.December:
-		deMonth = "Dezember"
-	}
-
-	sb.WriteString(fmt.Sprintf("Heute ist %s, der %d. %s %d (Systemzeit: %s).\n",
-		deWeekday, currentTime.Day(), deMonth, currentTime.Year(), currentTime.Format("15:04:05 MST")))
+	sb.WriteString(fmt.Sprintf("Today is %s, %s %d, %d (System Time: %s).\n",
+		currentTime.Weekday().String(),
+		currentTime.Month().String(),
+		currentTime.Day(),
+		currentTime.Year(),
+		currentTime.Format("15:04:05 MST")))
 
 	if e.mcpEnabled {
 		mcpTools := e.mcpManager.GetTools()
