@@ -20,10 +20,11 @@ type ChatEngine struct {
 	mcpManager  *mcp.MCPManager
 	history     []openai.ChatCompletionMessage
 	showMetrics bool
+	mcpEnabled  bool
 }
 
 // NewChatEngine creates a new chat engine instance.
-func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, showMetrics bool) *ChatEngine {
+func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, showMetrics, mcpEnabled bool) *ChatEngine {
 	config := openai.DefaultConfig("local-ollama")
 	config.BaseURL = ollamaHost
 	if !strings.HasSuffix(config.BaseURL, "/v1") {
@@ -37,6 +38,7 @@ func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, sho
 		mcpManager:  mcpManager,
 		history:     make([]openai.ChatCompletionMessage, 0),
 		showMetrics: showMetrics,
+		mcpEnabled:  mcpEnabled,
 	}
 }
 
@@ -69,16 +71,18 @@ func (e *ChatEngine) GetSystemPrompt() string {
 	sb.WriteString(fmt.Sprintf("Workspace directory: %s\n", cwd))
 	sb.WriteString(fmt.Sprintf("When accessing files or listing directories, always construct standard absolute paths starting with %s/ using forward slashes. Do not use commas to join paths.\n", cwd))
 
-	mcpTools := e.mcpManager.GetTools()
-	if len(mcpTools) > 0 {
-		sb.WriteString("\nYou have access to the following tools:\n")
-		for _, t := range mcpTools {
-			if t == nil {
-				continue
+	if e.mcpEnabled {
+		mcpTools := e.mcpManager.GetTools()
+		if len(mcpTools) > 0 {
+			sb.WriteString("\nYou have access to the following tools:\n")
+			for _, t := range mcpTools {
+				if t == nil {
+					continue
+				}
+				sb.WriteString(fmt.Sprintf("- %s: %s\n", t.Name, t.Description))
 			}
-			sb.WriteString(fmt.Sprintf("- %s: %s\n", t.Name, t.Description))
+			sb.WriteString("\nYou can call these tools using your native tool calling capability when needed.\n")
 		}
-		sb.WriteString("\nYou can call these tools using your native tool calling capability when needed.\n")
 	}
 	return sb.String()
 }
@@ -99,8 +103,11 @@ func (e *ChatEngine) SendMessage(ctx context.Context, input string) error {
 		Content: input,
 	})
 
-	// 2. Fetch current tools
-	openAITools := e.MapMCPToolsToOpenAI()
+	// 2. Fetch current tools if MCP integration is active
+	var openAITools []openai.Tool
+	if e.mcpEnabled {
+		openAITools = e.MapMCPToolsToOpenAI()
+	}
 
 	// 3. Enter the tool loop. LLMs can call tools multiple times or in sequence.
 	for {
@@ -245,4 +252,14 @@ func (e *ChatEngine) ClearHistory() {
 // SetHistory replaces the conversation history with the given messages.
 func (e *ChatEngine) SetHistory(messages []openai.ChatCompletionMessage) {
 	e.history = messages
+}
+
+// SetMCPEnabled dynamically toggles MCP tool execution status.
+func (e *ChatEngine) SetMCPEnabled(enabled bool) {
+	e.mcpEnabled = enabled
+}
+
+// IsMCPEnabled returns true if MCP integration is currently active.
+func (e *ChatEngine) IsMCPEnabled() bool {
+	return e.mcpEnabled
 }

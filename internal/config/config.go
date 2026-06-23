@@ -11,6 +11,7 @@ type Config struct {
 	Ollama      OllamaConfig            `json:"ollama"`
 	MCPServers  map[string]ServerConfig `json:"mcp_servers"`
 	ShowMetrics bool                    `json:"show_metrics"`
+	MCPEnabled  *bool                   `json:"mcp_enabled,omitempty"`
 }
 
 // OllamaConfig holds configuration details for the Ollama server.
@@ -25,6 +26,23 @@ type ServerConfig struct {
 	Args    []string          `json:"args,omitempty"`
 	Env     map[string]string `json:"env,omitempty"`
 	URL     string            `json:"url,omitempty"`
+	Enabled *bool             `json:"enabled,omitempty"`
+}
+
+// IsMCPEnabled returns true if MCP integration is globally enabled (defaults to true).
+func (c *Config) IsMCPEnabled() bool {
+	if c.MCPEnabled == nil {
+		return true
+	}
+	return *c.MCPEnabled
+}
+
+// IsEnabled returns true if this specific MCP server is enabled (defaults to true).
+func (s ServerConfig) IsEnabled() bool {
+	if s.Enabled == nil {
+		return true
+	}
+	return *s.Enabled
 }
 
 // Default config content.
@@ -33,6 +51,7 @@ const defaultConfigContent = `{
     "host": "http://localhost:11434",
     "model": "qwen2.5-coder:14b"
   },
+  "mcp_enabled": true,
   "mcp_servers": {
     "filesystem": {
       "command": "npx",
@@ -41,7 +60,8 @@ const defaultConfigContent = `{
         "@modelcontextprotocol/server-filesystem",
         "/Users/mlc/mlconsolechat"
       ],
-      "env": {}
+      "env": {},
+      "enabled": true
     }
   }
 }`

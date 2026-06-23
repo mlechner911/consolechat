@@ -98,7 +98,7 @@ task clean
 
 ## 🔧 Configuration (`config.json`)
 
-The application is configured via `config.json`. You can configure local models, remote servers, or command-based servers:
+The application is configured via `config.json`. You can configure local models, remote servers, or command-based servers, and toggle them globally or individually:
 
 ```json
 {
@@ -106,6 +106,7 @@ The application is configured via `config.json`. You can configure local models,
     "host": "http://localhost:11434",
     "model": "qwen2.5-coder:14b"
   },
+  "mcp_enabled": true,
   "mcp_servers": {
     "filesystem": {
       "command": "npx",
@@ -114,14 +115,20 @@ The application is configured via `config.json`. You can configure local models,
         "@modelcontextprotocol/server-filesystem",
         "/Users/mlc/mlconsolechat"
       ],
-      "env": {}
+      "env": {},
+      "enabled": true
     },
     "my-remote-server": {
-      "url": "http://localhost:3001/sse"
+      "url": "http://localhost:3001/sse",
+      "enabled": false
     }
   }
 }
 ```
+
+### Configuration Options:
+- **`mcp_enabled`** (boolean, optional): Set to `false` to disable passing MCP tools to the LLM by default on startup. Defaults to `true`.
+- **`enabled`** (boolean, optional, per-server): Set to `false` to prevent connecting to or starting a specific MCP server. Defaults to `true`.
 
 ### Server Configuration Types:
 1. **Local Server (command)**: Uses `command`, `args`, and optional environment variables `env`. Starts as a subprocess.
@@ -137,6 +144,8 @@ Inside the chat session, you can execute the following commands directly in the 
 - `/servers`: List all connected local and remote MCP servers and their tool counts.
 - `/prompts`: List all available MCP prompts exposed by connected servers.
 - `/prompt <name> [arg=val]`: Load a prompt template context with arguments as system messages.
+- `/enablemcp`: Enable MCP tools integration dynamically.
+- `/disablemcp`: Disable MCP tools integration dynamically (hides tools from LLM).
 - `/reset` or `/clear`: Clear conversation history and reset context.
 - `/exit` or `/quit`: Safely disconnect from all MCP servers and exit the application.
 

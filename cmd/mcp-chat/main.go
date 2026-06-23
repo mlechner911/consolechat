@@ -83,7 +83,7 @@ func main() {
 	defer mcpManager.Close()
 
 	// 5. Initialize Chat Engine
-	engine := chat.NewChatEngine(host, model, mcpManager, cfg.ShowMetrics)
+	engine := chat.NewChatEngine(host, model, mcpManager, cfg.ShowMetrics, cfg.IsMCPEnabled())
 
 	fmt.Println("\n💬 Chat interface ready! Type your prompt below.")
 	fmt.Println("   Type '/help' for a list of commands, or '/exit' to quit.")
@@ -145,10 +145,18 @@ func handleSlashCommand(ctx context.Context, input string, engine *chat.ChatEngi
 		fmt.Println("  /servers       - List all connected local and remote MCP servers")
 		fmt.Println("  /prompts       - List all available MCP prompts")
 		fmt.Println("  /prompt <name> - Load a prompt template context (args: key=val)")
+		fmt.Println("  /enablemcp     - Enable MCP tools integration dynamically")
+		fmt.Println("  /disablemcp    - Disable MCP tools integration dynamically")
 		fmt.Println("  /reset         - Clear conversation history and reset context")
 		fmt.Println("  /clear         - Same as /reset")
 		fmt.Println("  /help          - Show this help list")
 		fmt.Println("  /exit, /quit   - Exit the application")
+	case "/enablemcp":
+		engine.SetMCPEnabled(true)
+		chat.PrintSystem("🔌 MCP Integration: ENABLED (tools are now shared with the LLM)")
+	case "/disablemcp":
+		engine.SetMCPEnabled(false)
+		chat.PrintSystem("🔌 MCP Integration: DISABLED (tools are now hidden from the LLM)")
 	case "/reset", "/clear":
 		engine.ClearHistory()
 		chat.PrintSystem("🧹 Conversation history cleared.")

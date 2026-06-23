@@ -54,6 +54,11 @@ func NewMCPManager() *MCPManager {
 // Initialize spawns and connects to each MCP server specified in the configurations.
 func (m *MCPManager) Initialize(ctx context.Context, serverConfigs map[string]config.ServerConfig) error {
 	for name, sCfg := range serverConfigs {
+		if !sCfg.IsEnabled() {
+			fmt.Printf("🔌 MCP Server '%s' is disabled in configuration. Skipping...\n", name)
+			continue
+		}
+
 		var transport mcp.Transport
 		var logInfo string
 

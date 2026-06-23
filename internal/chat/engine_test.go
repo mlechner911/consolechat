@@ -11,7 +11,7 @@ import (
 // containing the current working directory.
 func TestGetSystemPrompt(t *testing.T) {
 	mcpManager := mcp.NewMCPManager()
-	engine := NewChatEngine("http://localhost:11434", "test-model", mcpManager, false)
+	engine := NewChatEngine("http://localhost:11434", "test-model", mcpManager, false, true)
 
 	prompt := engine.GetSystemPrompt()
 
@@ -28,12 +28,22 @@ func TestGetSystemPrompt(t *testing.T) {
 // history with the system prompt when history is empty.
 func TestSendMessageHistoryInit(t *testing.T) {
 	mcpManager := mcp.NewMCPManager()
-	engine := NewChatEngine("http://localhost:11434", "test-model", mcpManager, false)
+	engine := NewChatEngine("http://localhost:11434", "test-model", mcpManager, false, true)
 
-	// Since we don't have a running Ollama server, we cannot test the full network exchange.
-	// But we can check that if we have empty history, the system prompt is generated.
 	prompt := engine.GetSystemPrompt()
 	if prompt == "" {
 		t.Error("expected non-empty system prompt")
+	}
+}
+
+// TestGetSystemPromptMCPDisabled verifies that tool listings are excluded from
+// the system prompt when MCP integration is disabled.
+func TestGetSystemPromptMCPDisabled(t *testing.T) {
+	mcpManager := mcp.NewMCPManager()
+	engine := NewChatEngine("http://localhost:11434", "test-model", mcpManager, false, false)
+
+	prompt := engine.GetSystemPrompt()
+	if strings.Contains(prompt, "You have access to the following tools") {
+		t.Errorf("expected prompt to exclude tool list when mcp is disabled, got:\n%s", prompt)
 	}
 }
