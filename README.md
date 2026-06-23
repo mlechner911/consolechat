@@ -16,14 +16,12 @@ A minimal, lightweight, command-line chat interface that connects to **Ollama (o
   - **Local (Stdio)**: Run server commands in background subprocesses using stdio pipes.
   - **Remote (SSE)**: Connect to remote MCP servers over HTTP/HTTPS with Server-Sent Events (SSE).
   - **Authenticated SSE**: Optionally passes a bearer authentication token to remote SSE servers.
-- **Dynamic Tool Calling**: Seamlessly translates MCP tools into OpenAI-compatible structures, executes requested tools, and channels data back to the LLM.
+- **Dynamic Tool Calling**: Translates MCP tools into OpenAI-compatible structures, executes requested tools, and channels data back to the LLM.
 - **Thinking / Reasoning Output**: Stateful formatting that dynamically parses `<think>` reasoning blocks (with toggle display support using `/thinking` or in `config.json`).
 - **Dynamic Context Injection**:
   - **Workspace CWD**: Automatically detects your current working directory and updates the model's system context so filesystem paths are correctly resolved.
   - **Date Details**: Automatically injects standard English date details (`Today is [Date]`) into the system prompt.
   - **Tool Awareness**: Formats and injects all active tools and descriptions into the system prompt, keeping the LLM aware of its tool capabilities.
-- **Polished Console Output**: Utilizes clean, dependency-free ANSI colors to separate user inputs, model replies, tool invocations, thinking blocks, and error alerts.
-- **Graceful Termination**: Catches interrupt signals (Ctrl+C / SIGTERM) to safely close all connected MCP server sessions and prevent orphan processes.
 - **Subprocess Log Isolation**: Stderr streams from local servers are captured into distinct `mcp_<name>.log` files, keeping the chat console clean.
 
 ---
