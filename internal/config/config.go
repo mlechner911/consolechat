@@ -84,7 +84,7 @@ const defaultConfigContent = `{
 func LoadConfig(path string) (*Config, error) {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		if path == "config.json" {
-			err = os.WriteFile(path, []byte(defaultConfigContent), 0644)
+			err = os.WriteFile(path, []byte(defaultConfigContent), 0o644)
 			if err != nil {
 				return nil, fmt.Errorf("failed to create default config file: %w", err)
 			}
@@ -124,7 +124,7 @@ func SaveConfig(path string, cfg *Config) error {
 	if err != nil {
 		return fmt.Errorf("failed to marshal config: %w", err)
 	}
-	err = os.WriteFile(path, data, 0644)
+	err = os.WriteFile(path, data, 0o644)
 	if err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}

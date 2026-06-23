@@ -96,7 +96,7 @@ func (m *MCPManager) Initialize(ctx context.Context, serverConfigs map[string]co
 
 			// Create a log file for stderr redirect to avoid polluting the terminal
 			logFileName := fmt.Sprintf("mcp_%s.log", name)
-			logFile, err := os.OpenFile(logFileName, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+			logFile, err := os.OpenFile(logFileName, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 			if err == nil {
 				cmd.Stderr = logFile
 				m.logFiles = append(m.logFiles, logFile)
