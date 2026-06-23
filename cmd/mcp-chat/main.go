@@ -1,15 +1,16 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 
+	"github.com/chzyer/readline"
 	"mlconsolechat/internal/chat"
 	"mlconsolechat/internal/config"
 	"mlconsolechat/internal/mcp"
@@ -86,15 +87,34 @@ func main() {
 	fmt.Println("   Type '/help' for a list of commands, or '/exit' to quit.")
 	fmt.Println()
 
-	// 6. Interactive Chat Loop
-	scanner := bufio.NewScanner(os.Stdin)
+	// 6. Interactive Chat Loop (using readline for proper backspace, arrow keys, and cursor editing support)
+	rl, err := readline.NewEx(&readline.Config{
+		Prompt:          "\033[32;1m👤 You: \033[0m",
+		InterruptPrompt: "^C",
+		EOFPrompt:       "exit",
+	})
+	if err != nil {
+		chat.PrintError(fmt.Sprintf("Failed to initialize terminal interface: %v", err))
+		os.Exit(1)
+	}
+	defer rl.Close()
+
 	for {
-		chat.PrintUser("👤 You: ")
-		if !scanner.Scan() {
+		input, err := rl.Readline()
+		if err != nil {
+			if err == readline.ErrInterrupt {
+				// clear line on Ctrl+C interrupt
+				continue
+			}
+			if err == io.EOF {
+				fmt.Println("👋 Goodbye!")
+				break
+			}
+			chat.PrintError(fmt.Sprintf("Read error: %v", err))
 			break
 		}
 
-		input := strings.TrimSpace(scanner.Text())
+		input = strings.TrimSpace(input)
 		if input == "" {
 			continue
 		}
