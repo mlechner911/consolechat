@@ -1,0 +1,34 @@
+version: '3'
+
+tasks:
+  build:
+    desc: "Build the mcp-chat binary in the bin/ directory"
+    cmds:
+      - go build -o bin/mcp-chat ./cmd/mcp-chat
+
+  run:
+    desc: "Build and run the chat application (args: task run -- -model llama3.1)"
+    deps: [build]
+    cmds:
+      - ./bin/mcp-chat {{.CLI_ARGS}}
+
+  clean:
+    desc: "Clean up build artifacts and temporary log files"
+    cmds:
+      - rm -rf bin/
+      - rm -f mcp_*.log
+
+  fmt:
+    desc: "Format all Go code in the project"
+    cmds:
+      - go fmt ./...
+
+  tidy:
+    desc: "Tidy up Go module dependencies"
+    cmds:
+      - go mod tidy
+
+  test:
+    desc: "Run Go unit tests"
+    cmds:
+      - go test -v ./...

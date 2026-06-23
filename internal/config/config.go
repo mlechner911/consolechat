@@ -1,0 +1,86 @@
+package config
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+// Config represents the application configuration.
+type Config struct {
+	Ollama      OllamaConfig            `json:"ollama"`
+	MCPServers  map[string]ServerConfig `json:"mcp_servers"`
+	ShowMetrics bool                    `json:"show_metrics"`
+}
+
+// OllamaConfig holds configuration details for the Ollama server.
+type OllamaConfig struct {
+	Host  string `json:"host"`
+	Model string `json:"model"`
+}
+
+// ServerConfig defines the command and parameters to start an MCP server.
+type ServerConfig struct {
+	Command string            `json:"command,omitempty"`
+	Args    []string          `json:"args,omitempty"`
+	Env     map[string]string `json:"env,omitempty"`
+	URL     string            `json:"url,omitempty"`
+}
+
+// Default config content.
+const defaultConfigContent = `{
+  "ollama": {
+    "host": "http://localhost:11434",
+    "model": "qwen2.5-coder:14b"
+  },
+  "mcp_servers": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/Users/mlc/mlconsolechat"
+      ],
+      "env": {}
+    }
+  }
+}`
+
+// LoadConfig loads the config from the given file path.
+// If the path is "config.json" and the file does not exist, a default config will be created.
+func LoadConfig(path string) (*Config, error) {
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		if path == "config.json" {
+			err = os.WriteFile(path, []byte(defaultConfigContent), 0644)
+			if err != nil {
+				return nil, fmt.Errorf("failed to create default config file: %w", err)
+			}
+			fmt.Printf("📝 Created default config.json in the current directory.\n")
+		} else {
+			return nil, fmt.Errorf("config file not found at: %s", path)
+		}
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read config file: %w", err)
+	}
+
+	var cfg Config
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse config file: %w", err)
+	}
+
+	// Apply default values if fields are missing
+	if cfg.Ollama.Host == "" {
+		cfg.Ollama.Host = "http://localhost:11434"
+	}
+	if cfg.Ollama.Model == "" {
+		cfg.Ollama.Model = "qwen2.5-coder:14b"
+	}
+	if cfg.MCPServers == nil {
+		cfg.MCPServers = make(map[string]ServerConfig)
+	}
+
+	return &cfg, nil
+}
