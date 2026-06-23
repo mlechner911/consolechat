@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 
@@ -64,10 +65,23 @@ func (m *MCPManager) Initialize(ctx context.Context, serverConfigs map[string]co
 
 		if sCfg.URL != "" {
 			fmt.Printf("🔌 Connecting to Remote MCP Server (SSE): %s at %s...\n", name, sCfg.URL)
-			transport = &mcp.SSEClientTransport{
-				Endpoint: sCfg.URL,
+			var httpClient *http.Client
+			if sCfg.Token != "" {
+				httpClient = &http.Client{
+					Transport: &authRoundTripper{
+						token: sCfg.Token,
+						next:  http.DefaultTransport,
+					},
+				}
+				logInfo = fmt.Sprintf("SSE url: %s (Authenticated)", sCfg.URL)
+			} else {
+				logInfo = fmt.Sprintf("SSE url: %s", sCfg.URL)
 			}
-			logInfo = fmt.Sprintf("SSE url: %s", sCfg.URL)
+
+			transport = &mcp.SSEClientTransport{
+				Endpoint:   sCfg.URL,
+				HTTPClient: httpClient,
+			}
 		} else if sCfg.Command != "" {
 			fmt.Printf("🔌 Connecting to Local MCP Server (Stdio): %s...\n", name)
 
@@ -219,4 +233,16 @@ func (m *MCPManager) CallTool(ctx context.Context, name string, args map[string]
 	}
 
 	return session.CallTool(ctx, params)
+}
+
+// authRoundTripper wraps an HTTP RoundTripper and dynamically adds a Bearer Authorization header to requests.
+type authRoundTripper struct {
+	token string
+	next  http.RoundTripper
+}
+
+// RoundTrip executes a single HTTP request, injecting the Bearer Authorization header.
+func (rt *authRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	req.Header.Set("Authorization", "Bearer "+rt.token)
+	return rt.next.RoundTrip(req)
 }

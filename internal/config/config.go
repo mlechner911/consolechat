@@ -27,6 +27,7 @@ type ServerConfig struct {
 	Env     map[string]string `json:"env,omitempty"`
 	URL     string            `json:"url,omitempty"`
 	Enabled *bool             `json:"enabled,omitempty"`
+	Token   string            `json:"token,omitempty"`
 }
 
 // IsMCPEnabled returns true if MCP integration is globally enabled (defaults to true).
