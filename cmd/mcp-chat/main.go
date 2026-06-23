@@ -104,7 +104,7 @@ func main() {
 
 		// Intercept and handle slash commands
 		if strings.HasPrefix(input, "/") {
-			shouldExit := handleSlashCommand(ctx, input, engine, mcpManager)
+			shouldExit := handleSlashCommand(ctx, input, engine, mcpManager, cfg, *configPath)
 			if shouldExit {
 				break
 			}
@@ -127,7 +127,7 @@ func main() {
 
 // handleSlashCommand parses and executes internal CLI commands.
 // Returns true if the program should exit, false otherwise.
-func handleSlashCommand(ctx context.Context, input string, engine *chat.ChatEngine, mcpManager *mcp.MCPManager) bool {
+func handleSlashCommand(ctx context.Context, input string, engine *chat.ChatEngine, mcpManager *mcp.MCPManager, cfg *config.Config, configPath string) bool {
 	parts := strings.Fields(input)
 	if len(parts) == 0 {
 		return false
@@ -145,18 +145,30 @@ func handleSlashCommand(ctx context.Context, input string, engine *chat.ChatEngi
 		fmt.Println("  /servers       - List all connected local and remote MCP servers")
 		fmt.Println("  /prompts       - List all available MCP prompts")
 		fmt.Println("  /prompt <name> - Load a prompt template context (args: key=val)")
-		fmt.Println("  /enablemcp     - Enable MCP tools integration dynamically")
-		fmt.Println("  /disablemcp    - Disable MCP tools integration dynamically")
+		fmt.Println("  /enablemcp     - Enable MCP tools integration dynamically and persist to config")
+		fmt.Println("  /disablemcp    - Disable MCP tools integration dynamically and persist to config")
 		fmt.Println("  /reset         - Clear conversation history and reset context")
 		fmt.Println("  /clear         - Same as /reset")
 		fmt.Println("  /help          - Show this help list")
 		fmt.Println("  /exit, /quit   - Exit the application")
 	case "/enablemcp":
 		engine.SetMCPEnabled(true)
-		chat.PrintSystem("🔌 MCP Integration: ENABLED (tools are now shared with the LLM)")
+		val := true
+		cfg.MCPEnabled = &val
+		if err := config.SaveConfig(configPath, cfg); err != nil {
+			chat.PrintError(fmt.Sprintf("❌ Failed to save config: %v", err))
+		} else {
+			chat.PrintSystem("🔌 MCP Integration: ENABLED (saved to config.json)")
+		}
 	case "/disablemcp":
 		engine.SetMCPEnabled(false)
-		chat.PrintSystem("🔌 MCP Integration: DISABLED (tools are now hidden from the LLM)")
+		val := false
+		cfg.MCPEnabled = &val
+		if err := config.SaveConfig(configPath, cfg); err != nil {
+			chat.PrintError(fmt.Sprintf("❌ Failed to save config: %v", err))
+		} else {
+			chat.PrintSystem("🔌 MCP Integration: DISABLED (saved to config.json)")
+		}
 	case "/reset", "/clear":
 		engine.ClearHistory()
 		chat.PrintSystem("🧹 Conversation history cleared.")

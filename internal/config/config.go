@@ -105,3 +105,16 @@ func LoadConfig(path string) (*Config, error) {
 
 	return &cfg, nil
 }
+
+// SaveConfig writes the given Config struct back to the file path as indented JSON.
+func SaveConfig(path string, cfg *Config) error {
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return fmt.Errorf("failed to marshal config: %w", err)
+	}
+	err = os.WriteFile(path, data, 0644)
+	if err != nil {
+		return fmt.Errorf("failed to write config file: %w", err)
+	}
+	return nil
+}
