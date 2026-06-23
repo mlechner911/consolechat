@@ -265,22 +265,6 @@ func (e *ChatEngine) SendMessage(ctx context.Context, input string) error {
 	return nil
 }
 
-// Helpers for printing colored text to the console.
-func PrintUser(msg string) {
-	fmt.Printf("\033[32;1m%s\033[0m", msg) // Bold Green
-}
-
-func PrintAssistant(msg string) {
-	fmt.Printf("\033[34;1m%s\033[0m", msg) // Bold Blue
-}
-
-func PrintSystem(msg string) {
-	fmt.Printf("\033[36m%s\033[0m\n", msg) // Cyan
-}
-
-func PrintError(msg string) {
-	fmt.Printf("\033[31;1m%s\033[0m\n", msg) // Bold Red
-}
 
 // SetModel dynamically switches the active Ollama model.
 func (e *ChatEngine) SetModel(modelName string) {
@@ -336,7 +320,3 @@ func (e *ChatEngine) IsShowThinking() bool {
 	return e.showThinking
 }
 
-// PrintThinking prints the model's thinking block to the console in dark gray.
-func PrintThinking(msg string) {
-	fmt.Printf("\033[90m%s\033[0m\n", msg) // Dark Gray / High Intensity Black
-}
