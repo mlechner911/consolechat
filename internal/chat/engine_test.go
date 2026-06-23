@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -119,5 +120,46 @@ func TestListModels(t *testing.T) {
 		if m != expected[i] {
 			t.Errorf("expected model %d to be %q, got %q", i, expected[i], m)
 		}
+	}
+}
+
+// TestOllamaReasoningRoundTripper verifies that the custom RoundTripper maps
+// the JSON "reasoning" key to "reasoning_content" for streaming responses.
+func TestOllamaReasoningRoundTripper(t *testing.T) {
+	mockResponseJSON := `data: {"choices":[{"delta":{"reasoning":"thinking process...","content":"final answer"}}]}
+data: [DONE]
+`
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(mockResponseJSON))
+	}))
+	defer server.Close()
+
+	client := &http.Client{
+		Transport: &ollamaReasoningRoundTripper{
+			next: http.DefaultTransport,
+		},
+	}
+
+	resp, err := client.Get(server.URL)
+	if err != nil {
+		t.Fatalf("failed to make request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("failed to read response body: %v", err)
+	}
+
+	bodyStr := string(bodyBytes)
+	if !strings.Contains(bodyStr, `"reasoning_content":`) {
+		t.Errorf("expected mapped 'reasoning_content' key in response, got:\n%s", bodyStr)
+	}
+
+	if strings.Contains(bodyStr, `"reasoning":`) {
+		t.Errorf("expected 'reasoning' key to be completely replaced, got:\n%s", bodyStr)
 	}
 }

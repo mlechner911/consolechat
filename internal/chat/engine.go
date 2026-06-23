@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -32,6 +33,11 @@ func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, sho
 	config.BaseURL = ollamaHost
 	if !strings.HasSuffix(config.BaseURL, "/v1") {
 		config.BaseURL = strings.TrimSuffix(config.BaseURL, "/") + "/v1"
+	}
+	config.HTTPClient = &http.Client{
+		Transport: &ollamaReasoningRoundTripper{
+			next: http.DefaultTransport,
+		},
 	}
 
 	client := openai.NewClientWithConfig(config)
