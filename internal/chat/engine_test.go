@@ -1,6 +1,9 @@
 package chat
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -61,5 +64,60 @@ func TestGetSystemPromptCustom(t *testing.T) {
 	prompt := engine.GetSystemPrompt()
 	if !strings.HasPrefix(prompt, "You are a senior coder.") {
 		t.Errorf("expected custom system prompt to be prepended, got:\n%s", prompt)
+	}
+}
+
+// TestGetModel verifies that GetModel returns the currently configured model name.
+func TestGetModel(t *testing.T) {
+	mcpManager := mcp.NewMCPManager()
+	engine := NewChatEngine("http://localhost:11434", "qwen-model", mcpManager, false, true, "", true)
+
+	if engine.GetModel() != "qwen-model" {
+		t.Errorf("expected model name 'qwen-model', got %q", engine.GetModel())
+	}
+
+	engine.SetModel("llama-model")
+	if engine.GetModel() != "llama-model" {
+		t.Errorf("expected updated model name 'llama-model', got %q", engine.GetModel())
+	}
+}
+
+// TestListModels verifies that ListModels correctly queries the Ollama/OpenAI API
+// and returns the expected list of model names.
+func TestListModels(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" {
+			t.Errorf("expected request path /v1/models, got %s", r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{
+			"object": "list",
+			"data": [
+				{"id": "qwen2.5-coder:14b", "object": "model"},
+				{"id": "llama3.1", "object": "model"}
+			]
+		}`))
+	}))
+	defer server.Close()
+
+	mcpManager := mcp.NewMCPManager()
+	engine := NewChatEngine(server.URL, "test-model", mcpManager, false, true, "", true)
+
+	models, err := engine.ListModels(context.Background())
+	if err != nil {
+		t.Fatalf("ListModels failed: %v", err)
+	}
+
+	expected := []string{"qwen2.5-coder:14b", "llama3.1"}
+	if len(models) != len(expected) {
+		t.Fatalf("expected %d models, got %d", len(expected), len(models))
+	}
+
+	for i, m := range models {
+		if m != expected[i] {
+			t.Errorf("expected model %d to be %q, got %q", i, expected[i], m)
+		}
 	}
 }

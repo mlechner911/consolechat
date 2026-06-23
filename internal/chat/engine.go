@@ -381,6 +381,11 @@ func (e *ChatEngine) SetModel(modelName string) {
 	e.modelName = modelName
 }
 
+// GetModel returns the currently active Ollama model name.
+func (e *ChatEngine) GetModel() string {
+	return e.modelName
+}
+
 // ToggleMetrics toggles the display of performance metrics and returns the new state.
 func (e *ChatEngine) ToggleMetrics() bool {
 	e.showMetrics = !e.showMetrics
