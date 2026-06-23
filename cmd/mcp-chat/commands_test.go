@@ -22,7 +22,7 @@ func TestHandleSlashCommandModel(t *testing.T) {
 	initialConfig := `{
 		"ollama": {
 			"host": "http://localhost:11434",
-			"model": "qwen2.5-coder:14b"
+			"model": "qwen3.5"
 		}
 	}`
 	if _, err := tmpFile.Write([]byte(initialConfig)); err != nil {
@@ -36,7 +36,7 @@ func TestHandleSlashCommandModel(t *testing.T) {
 	}
 
 	mcpManager := mcp.NewMCPManager()
-	engine := chat.NewChatEngine("http://localhost:11434", "qwen2.5-coder:14b", mcpManager, false, true, "", true)
+	engine := chat.NewChatEngine("http://localhost:11434", "qwen3.5", mcpManager, false, true, "", true)
 
 	// Execute /model slash command
 	exit := handleSlashCommand(context.Background(), "/model llama3.1", engine, mcpManager, cfg, tmpFile.Name())

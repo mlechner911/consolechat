@@ -58,7 +58,7 @@ The project is structured according to Go best practices (`cmd` and `internal` l
 1. **Go**: Version 1.22+ installed (`go version`).
 2. **Ollama**: Installed and running locally (or reachable remotely).
 3. **Node.js / NPX**: Installed (required for running Node-based MCP servers).
-4. **Tool-Capable Model**: An Ollama model with native tool-calling. Recommended: `qwen2.5-coder:14b` or `llama3.1:latest`.
+4. **Tool-Capable Model**: An Ollama model with native tool-calling. Recommended: `qwen3.5` or `llama3.1:latest`.
 
 ---
 
@@ -113,7 +113,7 @@ The application is configured via `config.json`. You can configure local models,
 {
   "ollama": {
     "host": "http://localhost:11434",
-    "model": "qwen2.5-coder:14b"
+    "model": "qwen3.5"
   },
   "mcp_enabled": true,
   "show_thinking": true,

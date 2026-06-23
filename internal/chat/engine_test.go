@@ -95,7 +95,7 @@ func TestListModels(t *testing.T) {
 		w.Write([]byte(`{
 			"object": "list",
 			"data": [
-				{"id": "qwen2.5-coder:14b", "object": "model"},
+				{"id": "qwen3.5", "object": "model"},
 				{"id": "llama3.1", "object": "model"}
 			]
 		}`))
@@ -110,7 +110,7 @@ func TestListModels(t *testing.T) {
 		t.Fatalf("ListModels failed: %v", err)
 	}
 
-	expected := []string{"qwen2.5-coder:14b", "llama3.1"}
+	expected := []string{"qwen3.5", "llama3.1"}
 	if len(models) != len(expected) {
 		t.Fatalf("expected %d models, got %d", len(expected), len(models))
 	}

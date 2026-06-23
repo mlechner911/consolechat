@@ -60,7 +60,7 @@ func (s ServerConfig) IsEnabled() bool {
 const defaultConfigContent = `{
   "ollama": {
     "host": "http://localhost:11434",
-    "model": "qwen2.5-coder:14b"
+    "model": "qwen3.5"
   },
   "mcp_enabled": true,
   "show_thinking": true,
@@ -109,7 +109,7 @@ func LoadConfig(path string) (*Config, error) {
 		cfg.Ollama.Host = "http://localhost:11434"
 	}
 	if cfg.Ollama.Model == "" {
-		cfg.Ollama.Model = "qwen2.5-coder:14b"
+		cfg.Ollama.Model = "qwen3.5"
 	}
 	if cfg.MCPServers == nil {
 		cfg.MCPServers = make(map[string]ServerConfig)
