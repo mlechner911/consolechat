@@ -22,3 +22,6 @@ Thumbs.db
 # Interactive readline history
 .chat_history
 
+# Project plan
+plan.md
+
