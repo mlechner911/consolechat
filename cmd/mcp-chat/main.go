@@ -83,7 +83,7 @@ func main() {
 	defer mcpManager.Close()
 
 	// 5. Initialize Chat Engine
-	engine := chat.NewChatEngine(host, model, mcpManager, cfg.ShowMetrics, cfg.IsMCPEnabled())
+	engine := chat.NewChatEngine(host, model, mcpManager, cfg.ShowMetrics, cfg.IsMCPEnabled(), cfg.SystemPrompt)
 
 	fmt.Println("\n💬 Chat interface ready! Type your prompt below.")
 	fmt.Println("   Type '/help' for a list of commands, or '/exit' to quit.")
@@ -145,12 +145,31 @@ func handleSlashCommand(ctx context.Context, input string, engine *chat.ChatEngi
 		fmt.Println("  /servers       - List all connected local and remote MCP servers")
 		fmt.Println("  /prompts       - List all available MCP prompts")
 		fmt.Println("  /prompt <name> - Load a prompt template context (args: key=val)")
+		fmt.Println("  /system [text] - View or set custom system prompt instructions permanently")
 		fmt.Println("  /enablemcp     - Enable MCP tools integration dynamically and persist to config")
 		fmt.Println("  /disablemcp    - Disable MCP tools integration dynamically and persist to config")
 		fmt.Println("  /reset         - Clear conversation history and reset context")
 		fmt.Println("  /clear         - Same as /reset")
 		fmt.Println("  /help          - Show this help list")
 		fmt.Println("  /exit, /quit   - Exit the application")
+	case "/system":
+		if len(parts) < 2 {
+			currentPrompt := engine.GetCustomSystemPrompt()
+			if currentPrompt == "" {
+				chat.PrintSystem("📝 No custom system prompt is configured. (Using default workspace and date instructions)")
+			} else {
+				chat.PrintSystem(fmt.Sprintf("📝 Current custom system prompt:\n%s", currentPrompt))
+			}
+			return false
+		}
+		newPrompt := strings.Join(parts[1:], " ")
+		engine.SetSystemPrompt(newPrompt)
+		cfg.SystemPrompt = newPrompt
+		if err := config.SaveConfig(configPath, cfg); err != nil {
+			chat.PrintError(fmt.Sprintf("❌ Failed to save config: %v", err))
+		} else {
+			chat.PrintSystem("📝 Custom system prompt updated and saved to config.json (applied instantly to conversation history!)")
+		}
 	case "/enablemcp":
 		engine.SetMCPEnabled(true)
 		val := true

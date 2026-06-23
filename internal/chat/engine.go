@@ -15,16 +15,17 @@ import (
 
 // ChatEngine manages the conversation session and orchestrates the tool calling loop.
 type ChatEngine struct {
-	client      *openai.Client
-	modelName   string
-	mcpManager  *mcp.MCPManager
-	history     []openai.ChatCompletionMessage
-	showMetrics bool
-	mcpEnabled  bool
+	client       *openai.Client
+	modelName    string
+	mcpManager   *mcp.MCPManager
+	history      []openai.ChatCompletionMessage
+	showMetrics  bool
+	mcpEnabled   bool
+	systemPrompt string
 }
 
 // NewChatEngine creates a new chat engine instance.
-func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, showMetrics, mcpEnabled bool) *ChatEngine {
+func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, showMetrics, mcpEnabled bool, systemPrompt string) *ChatEngine {
 	config := openai.DefaultConfig("local-ollama")
 	config.BaseURL = ollamaHost
 	if !strings.HasSuffix(config.BaseURL, "/v1") {
@@ -33,12 +34,13 @@ func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, sho
 
 	client := openai.NewClientWithConfig(config)
 	return &ChatEngine{
-		client:      client,
-		modelName:   modelName,
-		mcpManager:  mcpManager,
-		history:     make([]openai.ChatCompletionMessage, 0),
-		showMetrics: showMetrics,
-		mcpEnabled:  mcpEnabled,
+		client:       client,
+		modelName:    modelName,
+		mcpManager:   mcpManager,
+		history:      make([]openai.ChatCompletionMessage, 0),
+		showMetrics:  showMetrics,
+		mcpEnabled:   mcpEnabled,
+		systemPrompt: systemPrompt,
 	}
 }
 
@@ -68,6 +70,13 @@ func (e *ChatEngine) MapMCPToolsToOpenAI() []openai.Tool {
 func (e *ChatEngine) GetSystemPrompt() string {
 	cwd, _ := os.Getwd()
 	var sb strings.Builder
+
+	// Prepend custom system prompt context if configured
+	if e.systemPrompt != "" {
+		sb.WriteString(e.systemPrompt)
+		sb.WriteString("\n\n")
+	}
+
 	sb.WriteString(fmt.Sprintf("Workspace directory: %s\n", cwd))
 	sb.WriteString(fmt.Sprintf("When accessing files or listing directories, always construct standard absolute paths starting with %s/ using forward slashes. Do not use commas to join paths.\n", cwd))
 
@@ -271,4 +280,17 @@ func (e *ChatEngine) SetMCPEnabled(enabled bool) {
 // IsMCPEnabled returns true if MCP integration is currently active.
 func (e *ChatEngine) IsMCPEnabled() bool {
 	return e.mcpEnabled
+}
+
+// SetSystemPrompt updates the custom system prompt instructions and resets history index 0 if it exists.
+func (e *ChatEngine) SetSystemPrompt(prompt string) {
+	e.systemPrompt = prompt
+	if len(e.history) > 0 && e.history[0].Role == openai.ChatMessageRoleSystem {
+		e.history[0].Content = e.GetSystemPrompt()
+	}
+}
+
+// GetCustomSystemPrompt returns the configured custom system prompt instructions.
+func (e *ChatEngine) GetCustomSystemPrompt() string {
+	return e.systemPrompt
 }

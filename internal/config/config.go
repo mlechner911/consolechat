@@ -8,10 +8,11 @@ import (
 
 // Config represents the application configuration.
 type Config struct {
-	Ollama      OllamaConfig            `json:"ollama"`
-	MCPServers  map[string]ServerConfig `json:"mcp_servers"`
-	ShowMetrics bool                    `json:"show_metrics"`
-	MCPEnabled  *bool                   `json:"mcp_enabled,omitempty"`
+	Ollama       OllamaConfig            `json:"ollama"`
+	MCPServers   map[string]ServerConfig `json:"mcp_servers"`
+	ShowMetrics  bool                    `json:"show_metrics"`
+	MCPEnabled   *bool                   `json:"mcp_enabled,omitempty"`
+	SystemPrompt string                  `json:"system_prompt,omitempty"`
 }
 
 // OllamaConfig holds configuration details for the Ollama server.
@@ -53,6 +54,7 @@ const defaultConfigContent = `{
     "model": "qwen2.5-coder:14b"
   },
   "mcp_enabled": true,
+  "system_prompt": "You are a helpful coding assistant. Be concise.",
   "mcp_servers": {
     "filesystem": {
       "command": "npx",

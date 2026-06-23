@@ -107,6 +107,7 @@ The application is configured via `config.json`. You can configure local models,
     "model": "qwen2.5-coder:14b"
   },
   "mcp_enabled": true,
+  "system_prompt": "You are a helpful coding assistant. Be concise.",
   "mcp_servers": {
     "filesystem": {
       "command": "npx",
@@ -128,6 +129,7 @@ The application is configured via `config.json`. You can configure local models,
 
 ### Configuration Options:
 - **`mcp_enabled`** (boolean, optional): Set to `false` to disable passing MCP tools to the LLM by default on startup. Defaults to `true`.
+- **`system_prompt`** (string, optional): Base custom system prompt instruction set. Prepended to the automatic workspace CWD and date system context. Defaults to empty.
 - **`enabled`** (boolean, optional, per-server): Set to `false` to prevent connecting to or starting a specific MCP server. Defaults to `true`.
 
 ### Server Configuration Types:
@@ -144,6 +146,7 @@ Inside the chat session, you can execute the following commands directly in the 
 - `/servers`: List all connected local and remote MCP servers and their tool counts.
 - `/prompts`: List all available MCP prompts exposed by connected servers.
 - `/prompt <name> [arg=val]`: Load a prompt template context with arguments as system messages.
+- `/system [text]`: View current system prompt, or dynamically update the custom system prompt and persist it back to `config.json`.
 - `/enablemcp`: Enable MCP tools integration dynamically.
 - `/disablemcp`: Disable MCP tools integration dynamically (hides tools from LLM).
 - `/reset` or `/clear`: Clear conversation history and reset context.
