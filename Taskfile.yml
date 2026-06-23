@@ -19,9 +19,14 @@ tasks:
       - rm -f mcp_*.log
 
   fmt:
-    desc: "Format all Go code in the project"
+    desc: "Format all Go code in the project (uses gofumpt if available, falls back to go fmt)"
     cmds:
-      - go fmt ./...
+      - gofumpt -l -w . 2>/dev/null || go fmt ./...
+
+  vet:
+    desc: "Run static analysis checks on all Go code"
+    cmds:
+      - go vet ./...
 
   tidy:
     desc: "Tidy up Go module dependencies"
