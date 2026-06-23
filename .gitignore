@@ -18,3 +18,7 @@ Thumbs.db
 # Go coverage and test profiles
 *.out
 *.prof
+
+# Interactive readline history
+.chat_history
+

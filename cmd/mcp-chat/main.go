@@ -87,9 +87,42 @@ func main() {
 	fmt.Println("   Type '/help' for a list of commands, or '/exit' to quit.")
 	fmt.Println()
 
-	// 6. Interactive Chat Loop (using readline for proper backspace, arrow keys, and cursor editing support)
+	// Set up autocomplete prefix tree
+	completer := readline.NewPrefixCompleter(
+		readline.PcItem("/model", readline.PcItemDynamic(func(line string) []string {
+			models, err := engine.ListModels(context.Background())
+			if err != nil {
+				return nil
+			}
+			return models
+		})),
+		readline.PcItem("/metrics"),
+		readline.PcItem("/servers"),
+		readline.PcItem("/prompts"),
+		readline.PcItem("/prompt", readline.PcItemDynamic(func(line string) []string {
+			prompts := mcpManager.GetPrompts()
+			names := make([]string, 0, len(prompts))
+			for _, p := range prompts {
+				names = append(names, p.Name)
+			}
+			return names
+		})),
+		readline.PcItem("/system"),
+		readline.PcItem("/thinking"),
+		readline.PcItem("/enablemcp"),
+		readline.PcItem("/disablemcp"),
+		readline.PcItem("/reset"),
+		readline.PcItem("/clear"),
+		readline.PcItem("/help"),
+		readline.PcItem("/exit"),
+		readline.PcItem("/quit"),
+	)
+
+	// 6. Interactive Chat Loop (using readline for proper backspace, arrow keys, and history/tab-completion support)
 	rl, err := readline.NewEx(&readline.Config{
 		Prompt:          "\033[32;1m👤 You: \033[0m",
+		HistoryFile:     ".chat_history",
+		AutoComplete:    completer,
 		InterruptPrompt: "^C",
 		EOFPrompt:       "exit",
 	})

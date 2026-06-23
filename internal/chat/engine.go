@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -141,15 +142,159 @@ func (e *ChatEngine) SendMessage(ctx context.Context, input string) error {
 		}
 
 		startTime := time.Now()
-		resp, err := e.client.CreateChatCompletion(ctx, req)
-		duration := time.Since(startTime)
+		stream, err := e.client.CreateChatCompletionStream(ctx, req)
 		if err != nil {
-			return fmt.Errorf("Ollama request failed: %w", err)
+			return fmt.Errorf("Ollama stream request failed: %w", err)
+		}
+
+		var fullContent strings.Builder
+		var fullReasoning strings.Builder
+		var toolCalls []openai.ToolCall
+		var finalUsage *openai.Usage
+
+		inThinkingBlock := false
+		assistantLabelPrinted := false
+		thinkingLabelPrinted := false
+
+		for {
+			response, err := stream.Recv()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				stream.Close()
+				return fmt.Errorf("stream error: %w", err)
+			}
+
+			if response.Usage != nil {
+				finalUsage = response.Usage
+			}
+
+			if len(response.Choices) == 0 {
+				continue
+			}
+
+			choice := response.Choices[0]
+			delta := choice.Delta
+
+			// Accumulate tool calls if any
+			if len(delta.ToolCalls) > 0 {
+				for _, tc := range delta.ToolCalls {
+					if tc.Index == nil {
+						continue
+					}
+					idx := *tc.Index
+					for len(toolCalls) <= idx {
+						toolCalls = append(toolCalls, openai.ToolCall{})
+					}
+					if tc.ID != "" {
+						toolCalls[idx].ID = tc.ID
+					}
+					if tc.Type != "" {
+						toolCalls[idx].Type = tc.Type
+					}
+					if tc.Function.Name != "" {
+						toolCalls[idx].Function.Name = tc.Function.Name
+					}
+					if tc.Function.Arguments != "" {
+						toolCalls[idx].Function.Arguments += tc.Function.Arguments
+					}
+				}
+			}
+
+			// Handle dedicated reasoning_content block (DeepSeek API format)
+			if delta.ReasoningContent != "" {
+				fullReasoning.WriteString(delta.ReasoningContent)
+				if e.showThinking {
+					if !thinkingLabelPrinted {
+						PrintThinking("\n💭 [Thinking]:")
+						thinkingLabelPrinted = true
+					}
+					fmt.Print(delta.ReasoningContent)
+				}
+				continue
+			}
+
+			// Handle regular content (which might contain <think> tags from DeepSeek R1 local)
+			if delta.Content != "" {
+				text := delta.Content
+
+				// Handle entering <think> tag
+				if strings.Contains(text, "<think>") {
+					parts := strings.SplitN(text, "<think>", 2)
+					before := parts[0]
+					after := parts[1]
+
+					if before != "" {
+						fullContent.WriteString(before)
+						if !assistantLabelPrinted {
+							PrintAssistant("\n🤖 Assistant: ")
+							assistantLabelPrinted = true
+						}
+						fmt.Print(before)
+					}
+
+					inThinkingBlock = true
+					text = after
+				}
+
+				// Handle exiting </think> tag
+				if strings.Contains(text, "</think>") {
+					parts := strings.SplitN(text, "</think>", 2)
+					inside := parts[0]
+					after := parts[1]
+
+					if inside != "" {
+						fullReasoning.WriteString(inside)
+						if e.showThinking {
+							if !thinkingLabelPrinted {
+								PrintThinking("\n💭 [Thinking]:")
+								thinkingLabelPrinted = true
+							}
+							fmt.Print(inside)
+						}
+					}
+
+					inThinkingBlock = false
+					text = after
+				}
+
+				if text != "" {
+					if inThinkingBlock {
+						fullReasoning.WriteString(text)
+						if e.showThinking {
+							if !thinkingLabelPrinted {
+								PrintThinking("\n💭 [Thinking]:")
+								thinkingLabelPrinted = true
+							}
+							fmt.Print(text)
+						}
+					} else {
+						fullContent.WriteString(text)
+						if !assistantLabelPrinted {
+							PrintAssistant("\n🤖 Assistant: ")
+							assistantLabelPrinted = true
+						}
+						fmt.Print(text)
+					}
+				}
+			}
+		}
+		stream.Close()
+		duration := time.Since(startTime)
+
+		// Print trailing newlines if we printed assistant output or thinking block
+		if assistantLabelPrinted || thinkingLabelPrinted {
+			fmt.Println()
 		}
 
 		if e.showMetrics {
-			promptTokens := resp.Usage.PromptTokens
-			completionTokens := resp.Usage.CompletionTokens
+			promptTokens := 0
+			completionTokens := (len(fullContent.String()) + len(fullReasoning.String())) / 4
+			if finalUsage != nil {
+				promptTokens = finalUsage.PromptTokens
+				completionTokens = finalUsage.CompletionTokens
+			}
 			tps := 0.0
 			if duration.Seconds() > 0 {
 				tps = float64(completionTokens) / duration.Seconds()
@@ -158,51 +303,17 @@ func (e *ChatEngine) SendMessage(ctx context.Context, input string) error {
 				duration.Seconds(), promptTokens, completionTokens, tps))
 		}
 
-		if len(resp.Choices) == 0 {
-			return fmt.Errorf("Ollama returned zero completion choices")
+		// Reconstruct the message to append to history
+		assistantMsg := openai.ChatCompletionMessage{
+			Role:             openai.ChatMessageRoleAssistant,
+			Content:          fullContent.String(),
+			ReasoningContent: fullReasoning.String(),
+			ToolCalls:        toolCalls,
 		}
-
-		assistantMsg := resp.Choices[0].Message
-
-		// We MUST store the assistant's message in the history.
-		// If it contains tool calls, the API needs this message to precede the tool output messages.
 		e.history = append(e.history, assistantMsg)
 
 		// Case A: Model returned a text response (no tool calls), we are done!
 		if len(assistantMsg.ToolCalls) == 0 {
-			if assistantMsg.Content != "" || assistantMsg.ReasoningContent != "" {
-				rawContent := assistantMsg.Content
-				reasoning := assistantMsg.ReasoningContent
-
-				// Extract any <think>...</think> block from Content
-				if strings.Contains(rawContent, "<think>") {
-					parts := strings.SplitN(rawContent, "<think>", 2)
-					before := parts[0]
-					rest := parts[1]
-					if strings.Contains(rest, "</think>") {
-						subparts := strings.SplitN(rest, "</think>", 2)
-						extractedReasoning := strings.TrimSpace(subparts[0])
-						after := subparts[1]
-
-						if reasoning == "" {
-							reasoning = extractedReasoning
-						}
-						rawContent = strings.TrimSpace(before + "\n" + after)
-					}
-				}
-
-				// Print reasoning block if present and enabled
-				if reasoning != "" && e.showThinking {
-					PrintThinking(fmt.Sprintf("\n💭 [Thinking]:\n%s\n", reasoning))
-				}
-
-				// Print main assistant reply
-				cleanReply := strings.TrimSpace(rawContent)
-				if cleanReply != "" {
-					PrintAssistant("\n🤖 Assistant: ")
-					fmt.Println(cleanReply)
-				}
-			}
 			break
 		}
 
@@ -318,5 +429,18 @@ func (e *ChatEngine) SetShowThinking(show bool) {
 // IsShowThinking returns true if thinking/reasoning blocks are currently visible.
 func (e *ChatEngine) IsShowThinking() bool {
 	return e.showThinking
+}
+
+// ListModels queries the Ollama server and returns a list of installed model names.
+func (e *ChatEngine) ListModels(ctx context.Context) ([]string, error) {
+	list, err := e.client.ListModels(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(list.Models))
+	for _, m := range list.Models {
+		names = append(names, m.ID)
+	}
+	return names, nil
 }
 
