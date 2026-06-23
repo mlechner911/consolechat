@@ -63,13 +63,64 @@ func (e *ChatEngine) MapMCPToolsToOpenAI() []openai.Tool {
 	return openAITools
 }
 
-// GetSystemPrompt constructs the initial system prompt containing the current workspace context
-// and a listing of all available tools.
+// GetSystemPrompt constructs the initial system prompt containing the current workspace context,
+// the current date and time, and a listing of all available tools.
 func (e *ChatEngine) GetSystemPrompt() string {
 	cwd, _ := os.Getwd()
 	var sb strings.Builder
 	sb.WriteString(fmt.Sprintf("Workspace directory: %s\n", cwd))
 	sb.WriteString(fmt.Sprintf("When accessing files or listing directories, always construct standard absolute paths starting with %s/ using forward slashes. Do not use commas to join paths.\n", cwd))
+
+	// Inject current date and time in German matching "Heute ist" format
+	currentTime := time.Now()
+	var deWeekday string
+	switch currentTime.Weekday() {
+	case time.Sunday:
+		deWeekday = "Sonntag"
+	case time.Monday:
+		deWeekday = "Montag"
+	case time.Tuesday:
+		deWeekday = "Dienstag"
+	case time.Wednesday:
+		deWeekday = "Mittwoch"
+	case time.Thursday:
+		deWeekday = "Donnerstag"
+	case time.Friday:
+		deWeekday = "Freitag"
+	case time.Saturday:
+		deWeekday = "Samstag"
+	}
+
+	var deMonth string
+	switch currentTime.Month() {
+	case time.January:
+		deMonth = "Januar"
+	case time.February:
+		deMonth = "Februar"
+	case time.March:
+		deMonth = "März"
+	case time.April:
+		deMonth = "April"
+	case time.May:
+		deMonth = "Mai"
+	case time.June:
+		deMonth = "Juni"
+	case time.July:
+		deMonth = "Juli"
+	case time.August:
+		deMonth = "August"
+	case time.September:
+		deMonth = "September"
+	case time.October:
+		deMonth = "Oktober"
+	case time.November:
+		deMonth = "November"
+	case time.December:
+		deMonth = "Dezember"
+	}
+
+	sb.WriteString(fmt.Sprintf("Heute ist %s, der %d. %s %d (Systemzeit: %s).\n",
+		deWeekday, currentTime.Day(), deMonth, currentTime.Year(), currentTime.Format("15:04:05 MST")))
 
 	if e.mcpEnabled {
 		mcpTools := e.mcpManager.GetTools()

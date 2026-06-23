@@ -22,6 +22,10 @@ func TestGetSystemPrompt(t *testing.T) {
 	if !strings.Contains(prompt, "When accessing files or listing directories") {
 		t.Errorf("expected prompt to contain file path instructions, got:\n%s", prompt)
 	}
+
+	if !strings.Contains(prompt, "Heute ist") {
+		t.Errorf("expected prompt to contain 'Heute ist', got:\n%s", prompt)
+	}
 }
 
 // TestSendMessageHistoryInit verifies that SendMessage initializes conversation
