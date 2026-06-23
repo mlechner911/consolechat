@@ -4,7 +4,7 @@ bin/
 *.dll
 *.so
 *.dylib
-
+.agents
 # Subprocess log files from MCP servers
 mcp_*.log
 
