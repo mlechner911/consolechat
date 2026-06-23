@@ -2,7 +2,7 @@
 
 A minimal, lightweight, command-line chat interface that connects to **Ollama (openAI)** and supports **Model Context Protocol (MCP)** servers with automatic **tool calling (function calling)**.
 
-**Current Version:** `v1.2.0`  
+**Current Version:** `v1.2.1`  
 **License:** MIT (Michael Lechner)
 
 ---
