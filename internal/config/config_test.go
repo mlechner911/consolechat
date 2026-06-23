@@ -17,6 +17,7 @@ func TestSaveAndLoadConfig(t *testing.T) {
 
 	configPath := filepath.Join(tmpDir, "config.json")
 	mcpEnabled := false
+	showThinking := false
 
 	originalCfg := &Config{
 		Ollama: OllamaConfig{
@@ -30,8 +31,9 @@ func TestSaveAndLoadConfig(t *testing.T) {
 				URL:     "http://localhost:5000/sse",
 			},
 		},
-		ShowMetrics: true,
-		MCPEnabled:  &mcpEnabled,
+		ShowMetrics:  true,
+		MCPEnabled:   &mcpEnabled,
+		ShowThinking: &showThinking,
 	}
 
 	// Save config
@@ -55,6 +57,9 @@ func TestSaveAndLoadConfig(t *testing.T) {
 	}
 	if loadedCfg.IsMCPEnabled() != originalCfg.IsMCPEnabled() {
 		t.Errorf("expected mcp_enabled %t, got %t", originalCfg.IsMCPEnabled(), loadedCfg.IsMCPEnabled())
+	}
+	if loadedCfg.IsShowThinking() != originalCfg.IsShowThinking() {
+		t.Errorf("expected show_thinking %t, got %t", originalCfg.IsShowThinking(), loadedCfg.IsShowThinking())
 	}
 	if loadedCfg.ShowMetrics != originalCfg.ShowMetrics {
 		t.Errorf("expected show_metrics %t, got %t", originalCfg.ShowMetrics, loadedCfg.ShowMetrics)

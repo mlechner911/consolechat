@@ -129,6 +129,7 @@ The application is configured via `config.json`. You can configure local models,
 
 ### Configuration Options:
 - **`mcp_enabled`** (boolean, optional): Set to `false` to disable passing MCP tools to the LLM by default on startup. Defaults to `true`.
+- **`show_thinking`** (boolean, optional): Set to `false` to hide LLM reasoning/thinking traces by default on startup. Defaults to `true`.
 - **`system_prompt`** (string, optional): Base custom system prompt instruction set. Prepended to the automatic workspace CWD and date system context. Defaults to empty.
 - **`enabled`** (boolean, optional, per-server): Set to `false` to prevent connecting to or starting a specific MCP server. Defaults to `true`.
 
@@ -147,6 +148,7 @@ Inside the chat session, you can execute the following commands directly in the 
 - `/prompts`: List all available MCP prompts exposed by connected servers.
 - `/prompt <name> [arg=val]`: Load a prompt template context with arguments as system messages.
 - `/system [text]`: View current system prompt, or dynamically update the custom system prompt and persist it back to `config.json`.
+- `/thinking`: Toggle display of thinking/reasoning blocks dynamically and persist the preference.
 - `/enablemcp`: Enable MCP tools integration dynamically.
 - `/disablemcp`: Disable MCP tools integration dynamically (hides tools from LLM).
 - `/reset` or `/clear`: Clear conversation history and reset context.

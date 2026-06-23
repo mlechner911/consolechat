@@ -13,6 +13,7 @@ type Config struct {
 	ShowMetrics  bool                    `json:"show_metrics"`
 	MCPEnabled   *bool                   `json:"mcp_enabled,omitempty"`
 	SystemPrompt string                  `json:"system_prompt,omitempty"`
+	ShowThinking *bool                   `json:"show_thinking,omitempty"`
 }
 
 // OllamaConfig holds configuration details for the Ollama server.
@@ -39,6 +40,14 @@ func (c *Config) IsMCPEnabled() bool {
 	return *c.MCPEnabled
 }
 
+// IsShowThinking returns true if thinking blocks should be displayed (defaults to true).
+func (c *Config) IsShowThinking() bool {
+	if c.ShowThinking == nil {
+		return true
+	}
+	return *c.ShowThinking
+}
+
 // IsEnabled returns true if this specific MCP server is enabled (defaults to true).
 func (s ServerConfig) IsEnabled() bool {
 	if s.Enabled == nil {
@@ -54,6 +63,7 @@ const defaultConfigContent = `{
     "model": "qwen2.5-coder:14b"
   },
   "mcp_enabled": true,
+  "show_thinking": true,
   "system_prompt": "You are a helpful coding assistant. Be concise.",
   "mcp_servers": {
     "filesystem": {

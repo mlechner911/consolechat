@@ -83,7 +83,7 @@ func main() {
 	defer mcpManager.Close()
 
 	// 5. Initialize Chat Engine
-	engine := chat.NewChatEngine(host, model, mcpManager, cfg.ShowMetrics, cfg.IsMCPEnabled(), cfg.SystemPrompt)
+	engine := chat.NewChatEngine(host, model, mcpManager, cfg.ShowMetrics, cfg.IsMCPEnabled(), cfg.SystemPrompt, cfg.IsShowThinking())
 
 	fmt.Println("\n💬 Chat interface ready! Type your prompt below.")
 	fmt.Println("   Type '/help' for a list of commands, or '/exit' to quit.")
@@ -146,6 +146,7 @@ func handleSlashCommand(ctx context.Context, input string, engine *chat.ChatEngi
 		fmt.Println("  /prompts       - List all available MCP prompts")
 		fmt.Println("  /prompt <name> - Load a prompt template context (args: key=val)")
 		fmt.Println("  /system [text] - View or set custom system prompt instructions permanently")
+		fmt.Println("  /thinking      - Toggle display of thinking/reasoning blocks dynamically")
 		fmt.Println("  /enablemcp     - Enable MCP tools integration dynamically and persist to config")
 		fmt.Println("  /disablemcp    - Disable MCP tools integration dynamically and persist to config")
 		fmt.Println("  /reset         - Clear conversation history and reset context")
@@ -169,6 +170,19 @@ func handleSlashCommand(ctx context.Context, input string, engine *chat.ChatEngi
 			chat.PrintError(fmt.Sprintf("❌ Failed to save config: %v", err))
 		} else {
 			chat.PrintSystem("📝 Custom system prompt updated and saved to config.json (applied instantly to conversation history!)")
+		}
+	case "/thinking":
+		newState := !engine.IsShowThinking()
+		engine.SetShowThinking(newState)
+		cfg.ShowThinking = &newState
+		if err := config.SaveConfig(configPath, cfg); err != nil {
+			chat.PrintError(fmt.Sprintf("❌ Failed to save config: %v", err))
+		} else {
+			if newState {
+				chat.PrintSystem("💭 Thinking blocks: ENABLED (saved to config.json)")
+			} else {
+				chat.PrintSystem("💭 Thinking blocks: DISABLED (saved to config.json)")
+			}
 		}
 	case "/enablemcp":
 		engine.SetMCPEnabled(true)

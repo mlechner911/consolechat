@@ -22,10 +22,11 @@ type ChatEngine struct {
 	showMetrics  bool
 	mcpEnabled   bool
 	systemPrompt string
+	showThinking bool
 }
 
 // NewChatEngine creates a new chat engine instance.
-func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, showMetrics, mcpEnabled bool, systemPrompt string) *ChatEngine {
+func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, showMetrics, mcpEnabled bool, systemPrompt string, showThinking bool) *ChatEngine {
 	config := openai.DefaultConfig("local-ollama")
 	config.BaseURL = ollamaHost
 	if !strings.HasSuffix(config.BaseURL, "/v1") {
@@ -41,6 +42,7 @@ func NewChatEngine(ollamaHost, modelName string, mcpManager *mcp.MCPManager, sho
 		showMetrics:  showMetrics,
 		mcpEnabled:   mcpEnabled,
 		systemPrompt: systemPrompt,
+		showThinking: showThinking,
 	}
 }
 
@@ -168,9 +170,38 @@ func (e *ChatEngine) SendMessage(ctx context.Context, input string) error {
 
 		// Case A: Model returned a text response (no tool calls), we are done!
 		if len(assistantMsg.ToolCalls) == 0 {
-			if assistantMsg.Content != "" {
-				PrintAssistant("\n🤖 Assistant: ")
-				fmt.Println(assistantMsg.Content)
+			if assistantMsg.Content != "" || assistantMsg.ReasoningContent != "" {
+				rawContent := assistantMsg.Content
+				reasoning := assistantMsg.ReasoningContent
+
+				// Extract any <think>...</think> block from Content
+				if strings.Contains(rawContent, "<think>") {
+					parts := strings.SplitN(rawContent, "<think>", 2)
+					before := parts[0]
+					rest := parts[1]
+					if strings.Contains(rest, "</think>") {
+						subparts := strings.SplitN(rest, "</think>", 2)
+						extractedReasoning := strings.TrimSpace(subparts[0])
+						after := subparts[1]
+
+						if reasoning == "" {
+							reasoning = extractedReasoning
+						}
+						rawContent = strings.TrimSpace(before + "\n" + after)
+					}
+				}
+
+				// Print reasoning block if present and enabled
+				if reasoning != "" && e.showThinking {
+					PrintThinking(fmt.Sprintf("\n💭 [Thinking]:\n%s\n", reasoning))
+				}
+
+				// Print main assistant reply
+				cleanReply := strings.TrimSpace(rawContent)
+				if cleanReply != "" {
+					PrintAssistant("\n🤖 Assistant: ")
+					fmt.Println(cleanReply)
+				}
 			}
 			break
 		}
@@ -293,4 +324,19 @@ func (e *ChatEngine) SetSystemPrompt(prompt string) {
 // GetCustomSystemPrompt returns the configured custom system prompt instructions.
 func (e *ChatEngine) GetCustomSystemPrompt() string {
 	return e.systemPrompt
+}
+
+// SetShowThinking dynamically toggles the display of thinking/reasoning blocks.
+func (e *ChatEngine) SetShowThinking(show bool) {
+	e.showThinking = show
+}
+
+// IsShowThinking returns true if thinking/reasoning blocks are currently visible.
+func (e *ChatEngine) IsShowThinking() bool {
+	return e.showThinking
+}
+
+// PrintThinking prints the model's thinking block to the console in dark gray.
+func PrintThinking(msg string) {
+	fmt.Printf("\033[90m%s\033[0m\n", msg) // Dark Gray / High Intensity Black
 }
