@@ -1,8 +1,8 @@
 # Minimal LLM Console Chat
 
-A minimal, lightweight, and highly polished Golang command-line chat interface that connects to **Ollama** and supports **Model Context Protocol (MCP)** servers with automatic **tool calling (function calling)**.
+A minimal, lightweight, command-line chat interface that connects to **Ollama (openAI)** and supports **Model Context Protocol (MCP)** servers with automatic **tool calling (function calling)**.
 
-**Current Version:** `v1.1.0`  
+**Current Version:** `v1.2.0`  
 **License:** MIT (Michael Lechner)
 
 ---
@@ -10,13 +10,19 @@ A minimal, lightweight, and highly polished Golang command-line chat interface t
 ## 🚀 Features
 
 - **Minimalist Core**: Built as a pure, zero-overhead console loop (`REPL`) designed to fit into terminal workflows.
+- **Polished Command Line UX**: Powered by `readline`, offering persistent history navigation (arrow keys/history file) and clean command-line editing/backspace behavior.
+- **Tab Completion**: Supports dynamic command line tab-completion for slash commands, active Ollama models (with `/model `), and active MCP prompts (with `/prompt `).
 - **Local & Remote MCP Transports**:
   - **Local (Stdio)**: Run server commands in background subprocesses using stdio pipes.
   - **Remote (SSE)**: Connect to remote MCP servers over HTTP/HTTPS with Server-Sent Events (SSE).
+  - **Authenticated SSE**: Optionally passes a bearer authentication token to remote SSE servers.
 - **Dynamic Tool Calling**: Seamlessly translates MCP tools into OpenAI-compatible structures, executes requested tools, and channels data back to the LLM.
-- **Dynamic Workspace Context**: Automatically detects your current working directory and updates the model's system context so filesystem paths are correctly resolved.
-- **Dynamic Tool Awareness**: Automatically formats and injects a list of all active tools and descriptions into the initial system prompt, ensuring the LLM is always informed of its tool calling capabilities.
-- **Polished Console Output**: Utilizes clean, dependency-free ANSI colors to separate user inputs, model replies, tool invocations, and error alerts.
+- **Thinking / Reasoning Output**: Stateful formatting that dynamically parses `<think>` reasoning blocks (with toggle display support using `/thinking` or in `config.json`).
+- **Dynamic Context Injection**:
+  - **Workspace CWD**: Automatically detects your current working directory and updates the model's system context so filesystem paths are correctly resolved.
+  - **Date Details**: Automatically injects standard English date details (`Today is [Date]`) into the system prompt.
+  - **Tool Awareness**: Formats and injects all active tools and descriptions into the system prompt, keeping the LLM aware of its tool capabilities.
+- **Polished Console Output**: Utilizes clean, dependency-free ANSI colors to separate user inputs, model replies, tool invocations, thinking blocks, and error alerts.
 - **Graceful Termination**: Catches interrupt signals (Ctrl+C / SIGTERM) to safely close all connected MCP server sessions and prevent orphan processes.
 - **Subprocess Log Isolation**: Stderr streams from local servers are captured into distinct `mcp_<name>.log` files, keeping the chat console clean.
 
@@ -84,8 +90,11 @@ task build
 # Run with custom model override
 task run -- -model llama3.1
 
-# Format all Go source files
+# Format all Go source files (uses gofumpt, falls back to go fmt)
 task fmt
+
+# Run static analysis check (go vet)
+task vet
 
 # Run unit tests
 task test
@@ -107,6 +116,7 @@ The application is configured via `config.json`. You can configure local models,
     "model": "qwen2.5-coder:14b"
   },
   "mcp_enabled": true,
+  "show_thinking": true,
   "system_prompt": "You are a helpful coding assistant. Be concise.",
   "mcp_servers": {
     "filesystem": {
@@ -121,6 +131,7 @@ The application is configured via `config.json`. You can configure local models,
     },
     "my-remote-server": {
       "url": "http://localhost:3001/sse",
+      "token": "your-secret-bearer-token",
       "enabled": false
     }
   }
@@ -132,12 +143,16 @@ The application is configured via `config.json`. You can configure local models,
 - **`show_thinking`** (boolean, optional): Set to `false` to hide LLM reasoning/thinking traces by default on startup. Defaults to `true`.
 - **`system_prompt`** (string, optional): Base custom system prompt instruction set. Prepended to the automatic workspace CWD and date system context. Defaults to empty.
 - **`enabled`** (boolean, optional, per-server): Set to `false` to prevent connecting to or starting a specific MCP server. Defaults to `true`.
+- **`token`** (string, optional, per-server): Provide a bearer authorization token for SSE remote servers.
 
 ### Server Configuration Types:
 1. **Local Server (command)**: Uses `command`, `args`, and optional environment variables `env`. Starts as a subprocess.
-2. **Remote Server (url)**: Uses `url` to hook into a Server-Sent Events (SSE) server over HTTP/HTTPS.
+2. **Remote Server (url)**: Uses `url` to hook into a Server-Sent Events (SSE) server over HTTP/HTTPS. Optionally accepts a `token` for bearer authentication.
 
 ## 💬 Interactive Slash Commands
+
+> [!NOTE]
+> The command line supports persistent input history (via the `.chat_history` file, accessible via UP/DOWN arrow keys) and **Tab Completion** for slash commands, available Ollama models (with `/model `), and active MCP prompts (with `/prompt `).
 
 Inside the chat session, you can execute the following commands directly in the prompt line:
 
